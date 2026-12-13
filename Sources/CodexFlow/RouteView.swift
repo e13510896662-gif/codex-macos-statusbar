@@ -41,9 +41,14 @@ final class RouteView: NSView {
         add(textLabel("Claude 线路", size: 13, weight: .semibold), 23, 10, 114, 19)
         let logs = NSButton(title: "日志", target: self, action: #selector(showLog))
         check.target = self; check.action = #selector(recheck)
-        for (i,b) in [logs,check].enumerated() {
+        let cleanup = NSButton(title: "清理", target: self, action: #selector(openCleanup))
+        cleanup.toolTip = "在终端检查 Claude 缓存和日志，确认后才清理"
+        let available = FileManager.default.fileExists(atPath: Self.folder.deletingLastPathComponent()
+            .appendingPathComponent("ClaudeCleanup/scripts/claude_cleanup.py").path)
+        let actions = available ? [cleanup,logs,check] : [logs,check]
+        for (i,b) in actions.enumerated() {
             b.bezelStyle = .rounded; b.controlSize = .small
-            add(b, 190 + CGFloat(i)*56, 7, 50, 24)
+            add(b, 302 - CGFloat(actions.count-i)*56, 7, 50, 24)
         }
         add(status, 0, 34, 296, 18)
         add(detail, 0, 54, 296, 16)
@@ -140,6 +145,18 @@ final class RouteView: NSView {
             try Data().write(to: Self.folder.appendingPathComponent("refresh.request"), options: .atomic)
             last = Date(); refresh()
         } catch { status.stringValue = "无法提交复测请求" }
+    }
+    @objc private func openCleanup() {
+        guard let url = Bundle.main.url(forResource: "ClaudeCleanup", withExtension: "command"),
+              let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.Terminal") else {
+            detail.stringValue = "无法找到清理工具或终端"
+            return
+        }
+        NSWorkspace.shared.open([url], withApplicationAt: terminal, configuration: .init()) { [weak self] _, error in
+            if error != nil {
+                DispatchQueue.main.async { self?.detail.stringValue = "无法打开清理终端" }
+            }
+        }
     }
     @objc private func showLog() {
         NSWorkspace.shared.open(Self.folder.appendingPathComponent("guard.log"))

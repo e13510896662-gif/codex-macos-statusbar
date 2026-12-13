@@ -2,7 +2,7 @@
 
 **在 Mac 顶部菜单栏，用一颗流动的水球查看 Codex 剩余额度和本机任务活动。**
 
-[下载 v0.0.2](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.2) · [提交更新需求](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=feature_request.yml) · [报告问题](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=bug_report.yml)
+[下载 v0.0.3](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.3) · [提交更新需求](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=feature_request.yml) · [报告问题](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=bug_report.yml)
 
 原生 Swift / AppKit 开发，无 Electron、无网页常驻、无第三方运行时依赖。个人开源项目，与 OpenAI 无隶属关系。
 
@@ -27,12 +27,12 @@
 
 - macOS 13 或更新版本。
 - 已安装并登录官方 Codex 桌面应用，或已使用 ChatGPT 账户登录 Codex CLI。
-- v0.0.2 下载包为 **Apple Silicon / arm64**，适用于 M 系列 Mac；Intel Mac 请从源码编译。本版本尚未在 Intel 真机验证。
+- v0.0.3 下载包为 **Apple Silicon / arm64**，适用于 M 系列 Mac；Intel Mac 请从源码编译。本版本尚未在 Intel 真机验证。
 - 需要联网刷新额度。仅 API Key 登录时，服务端可能不提供 ChatGPT 订阅额度，工具会显示额度不可用。
 
 ## 安装
 
-1. 打开 [v0.0.2 Release](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.2)，下载 `codex-macos-statusbar-v0.0.2-arm64.zip`。
+1. 打开 [v0.0.3 Release](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.3)，下载 `codex-macos-statusbar-v0.0.3-arm64.zip`。
 2. 解压，将 **Codex Mac 状态栏.app** 拖到 **Applications / 应用程序**。
 3. 双击打开。应用只出现在顶部菜单栏，**没有 Dock 图标**。
 4. 等待首次额度读取完成；通常数秒，网络不佳时最多等待约 25 秒后显示重试提示。
@@ -151,6 +151,10 @@ CODEX_HOME="/absolute/path/to/codex-home" \
 
 ## 版本与许可
 
-当前版本：**v0.0.2**。更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本：**v0.0.3**。更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 [MIT License](LICENSE)。
+
+### 可选的 Claude 清理入口
+
+在已配置 ClaudeISP 面板的 Mac 上，将 [claude-cleanup](https://github.com/suyuan2022/suyuan-skill/tree/main/claude-cleanup) 的脚本放在 `~/Library/Application Support/ClaudeCleanup/scripts/claude_cleanup.py` 后重开应用。入口会核对脚本 SHA-256，匹配版本见 Resources/ClaudeCleanup.command。脚本由用户单独安装。点击清理先打开终端做只读检查，按回车退出。选择继续后，清理前仍需手动确认。
