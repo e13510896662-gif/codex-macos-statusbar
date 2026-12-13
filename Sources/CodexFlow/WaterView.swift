@@ -28,9 +28,11 @@ enum FlowPalette {
 }
 
 enum WaterDrawing {
-    static func draw(in rect: NSRect, remaining: Double?, phase: Double, color: NSColor, active: Bool, stale: Bool, done: Bool) {
+    static func draw(in rect: NSRect, remaining: Double?, phase: Double, color: NSColor, active: Bool, stale: Bool, done: Bool, compact: Bool = false) {
         NSGraphicsContext.saveGraphicsState()
-        let circle = NSBezierPath(ovalIn: rect.insetBy(dx: 0.75, dy: 0.75))
+        let inner = rect.insetBy(dx: 0.75, dy: 0.75)
+        let circle = compact ? NSBezierPath(roundedRect: inner, xRadius: inner.height / 2, yRadius: inner.height / 2) : NSBezierPath(ovalIn: inner)
+        if compact { NSColor(white:0.95,alpha:0.98).setFill(); circle.fill() }
         color.withAlphaComponent(0.10).setFill(); circle.fill()
         circle.addClip()
         if let remaining, remaining > 0 {
@@ -65,9 +67,32 @@ enum WaterDrawing {
         }
     }
 
-    static func image(remaining: Double?, phase: Double, color: NSColor, active: Bool, stale: Bool, done: Bool) -> NSImage {
-        let image = NSImage(size: NSSize(width: 22, height: 22), flipped: false) { rect in
-            draw(in: rect.insetBy(dx: 1, dy: 1), remaining: remaining, phase: phase, color: color, active: active, stale: stale, done: done)
+    static func image(remaining: Double?, phase: Double, color: NSColor, active: Bool, stale: Bool, done: Bool,
+                      percentage: String, route: String?, shield: NSColor, alert: Bool) -> NSImage {
+        let image = NSImage(size: NSSize(width: route == nil ? 43 : (route == "" ? 68 : 105), height: 22), flipped: false) { _ in
+            let drop = NSRect(x: 0, y: 0, width: 43, height: 22)
+            draw(in: drop, remaining: remaining, phase: phase, color: color, active: active, stale: stale, done: false, compact: true)
+            func centered(_ t: String, _ box: NSRect, _ ink: NSColor, _ size: CGFloat) {
+                let style: [NSAttributedString.Key:Any] = [.font:NSFont.monospacedDigitSystemFont(ofSize:size,weight:.bold),.foregroundColor:ink]
+                let bounds = (t as NSString).size(withAttributes:style)
+                (t as NSString).draw(at:NSPoint(x:box.midX-bounds.width/2,y:box.midY-bounds.height/2),withAttributes:style)
+            }
+            centered(percentage,drop,NSColor(white:0.075,alpha:1),11.5)
+            if done && !stale {
+                NSColor.systemGreen.setFill()
+                NSBezierPath(ovalIn:NSRect(x:38,y:16,width:5,height:5)).fill()
+            }
+            if let route {
+                NSColor.labelColor.withAlphaComponent(0.35).setFill()
+                NSRect(x:47,y:4,width:1,height:14).fill()
+                let tone = shield
+                if let symbol = NSImage(systemSymbolName:alert ? "exclamationmark.shield.fill" : "checkmark.shield.fill",accessibilityDescription:nil) {
+                    let rect = NSRect(x:52,y:3,width:14,height:16)
+                    symbol.draw(in:rect)
+                    tone.setFill(); rect.fill(using:.sourceAtop)
+                }
+                centered(route,NSRect(x:67,y:0,width:38,height:22),.labelColor,11)
+            }
             return true
         }
         image.isTemplate = false

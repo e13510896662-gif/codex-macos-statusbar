@@ -2,13 +2,13 @@
 
 **在 Mac 顶部菜单栏，用一颗流动的水球查看 Codex 剩余额度和本机任务活动。**
 
-[下载 v0.0.1](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.1) · [提交更新需求](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=feature_request.yml) · [报告问题](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=bug_report.yml)
+[下载 v0.0.2](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.2) · [提交更新需求](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=feature_request.yml) · [报告问题](https://github.com/e13510896662-gif/codex-macos-statusbar/issues/new?template=bug_report.yml)
 
 原生 Swift / AppKit 开发，无 Electron、无网页常驻、无第三方运行时依赖。个人开源项目，与 OpenAI 无隶属关系。
 
 ## 它显示什么
 
-菜单栏常驻 **`◉ 92%`**：圆形水位和右侧数字都表示**剩余额度**。服务器返回已用 8% 时，工具显示剩余 92%；100% 水位最高，0% 水位最低。
+水滴内显示 Codex 剩余额度。接口失败时可采用最近 15 分钟内获取的本机会话额度并标记上次读数。兼容 ClaudeISP 服务的用户可在右侧看到三色盾牌。面板读取用户应用支持目录中的 ClaudeISP/menu.json，复测时写入 refresh.request。黄红状态下禁止从面板启动 Claude，自动关闭需要单独的后台服务。
 
 颜色和流速由本机任务事件驱动，与额度百分比独立：
 
@@ -27,12 +27,12 @@
 
 - macOS 13 或更新版本。
 - 已安装并登录官方 Codex 桌面应用，或已使用 ChatGPT 账户登录 Codex CLI。
-- v0.0.1 下载包为 **Apple Silicon / arm64**，适用于 M 系列 Mac；Intel Mac 请从源码编译。本版本尚未在 Intel 真机验证。
+- v0.0.2 下载包为 **Apple Silicon / arm64**，适用于 M 系列 Mac；Intel Mac 请从源码编译。本版本尚未在 Intel 真机验证。
 - 需要联网刷新额度。仅 API Key 登录时，服务端可能不提供 ChatGPT 订阅额度，工具会显示额度不可用。
 
 ## 安装
 
-1. 打开 [v0.0.1 Release](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.1)，下载 `codex-macos-statusbar-v0.0.1-arm64.zip`。
+1. 打开 [v0.0.2 Release](https://github.com/e13510896662-gif/codex-macos-statusbar/releases/tag/v0.0.2)，下载 `codex-macos-statusbar-v0.0.2-arm64.zip`。
 2. 解压，将 **Codex Mac 状态栏.app** 拖到 **Applications / 应用程序**。
 3. 双击打开。应用只出现在顶部菜单栏，**没有 Dock 图标**。
 4. 等待首次额度读取完成；通常数秒，网络不佳时最多等待约 25 秒后显示重试提示。
@@ -151,6 +151,6 @@ CODEX_HOME="/absolute/path/to/codex-home" \
 
 ## 版本与许可
 
-当前版本：**v0.0.1**。更新记录见 [CHANGELOG.md](CHANGELOG.md)。
+当前版本：**v0.0.2**。更新记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 [MIT License](LICENSE)。

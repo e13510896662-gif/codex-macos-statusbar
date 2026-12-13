@@ -11,6 +11,9 @@ func textLabel(_ text: String, size: CGFloat = 12, weight: NSFont.Weight = .regu
 
 final class PanelView: NSView {
     override var isFlipped: Bool { true }
+    let route = RouteView.installed ? RouteView(frame: .zero) : nil
+    static let routeHeight: CGFloat = RouteView.installed ? 211 : 0
+    private let extra = PanelView.routeHeight
     let water = WaterView()
     let badge = textLabel("连接中", size: 11, weight: .medium)
     let percentage = textLabel("—", size: 42, weight: .medium)
@@ -51,16 +54,17 @@ final class PanelView: NSView {
         notice.textColor = .secondaryLabelColor
         notice.maximumNumberOfLines = 3
         place(notice, 24, 381, 296, 47)
+        if let route { place(route, 24, 430, 296, extra) }
         reduceMotion.font = .systemFont(ofSize: 11)
         login.font = .systemFont(ofSize: 11)
-        place(reduceMotion, 22, 440, 130, 22)
-        place(login, 181, 440, 141, 22)
+        place(reduceMotion, 22, 440 + extra, 130, 22)
+        place(login, 181, 440 + extra, 141, 22)
         for b in [refresh, openCodex, quit] { b.bezelStyle = .rounded; b.font = .systemFont(ofSize: 11) }
-        place(refresh, 17, 482, 98, 28)
-        place(openCodex, 116, 482, 120, 28)
-        place(quit, 249, 482, 78, 28)
+        place(refresh, 17, 482 + extra, 98, 28)
+        place(openCodex, 116, 482 + extra, 120, 28)
+        place(quit, 249, 482 + extra, 78, 28)
         let note = textLabel("水位＝剩余额度 · 颜色 / 流速＝本机忙碌程度", size: 10, secondary: true)
-        note.alignment = .center; place(note, 18, 526, 308, 18)
+        note.alignment = .center; place(note, 18, 526 + extra, 308, 18)
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
     private func place(_ view: NSView, _ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) {
@@ -69,7 +73,7 @@ final class PanelView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         FlowPalette.panel.setFill(); bounds.fill()
         NSColor.separatorColor.withAlphaComponent(0.6).setStroke()
-        for y: CGFloat in [221, 430, 473] {
+        for y: CGFloat in [221, 430, 473 + extra] + (extra > 0 ? [430 + extra] : []) {
             let path = NSBezierPath(); path.move(to: NSPoint(x: 24, y: y)); path.line(to: NSPoint(x: bounds.width - 24, y: y)); path.lineWidth = 0.5; path.stroke()
         }
     }

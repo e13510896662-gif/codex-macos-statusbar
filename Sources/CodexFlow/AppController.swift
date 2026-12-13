@@ -5,7 +5,8 @@ import FlowCore
 final class AppController: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let popover = NSPopover()
-    private let panel = PanelView(frame: NSRect(x: 0, y: 0, width: 344, height: 558))
+    private let panel = PanelView(frame: NSRect(x: 0, y: 0, width: 344, height: 558 + PanelView.routeHeight))
+    private var fallback: NSWindow?
     private var animationTimer: Timer?
     private var usageTimer: Timer?
     private var taskTimer: DispatchSourceTimer?
@@ -46,6 +47,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         panel.selection.target = self; panel.selection.action = #selector(selectWindow)
         panel.refresh.target = self; panel.refresh.action = #selector(refreshUsage)
         panel.openCodex.target = self; panel.openCodex.action = #selector(openCodex)
+        panel.route?.stripButton.target = self
+        panel.route?.stripButton.action = #selector(togglePopover)
         panel.quit.target = self; panel.quit.action = #selector(quit)
         panel.reduceMotion.target = self; panel.reduceMotion.action = #selector(toggleMotion)
         panel.reduceMotion.state = reducedMotion ? .on : .off
@@ -86,8 +89,14 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func scanTasks() {
         do {
             let tasks = try reader.scan()
+            let recent = tasks.compactMap { $0.localUsage }.max { $0.fetchedAt < $1.fetchedAt }
             let summary = ActivitySummary(tasks: tasks)
             DispatchQueue.main.async { [weak self] in
+                if let self, let recent, self.usageError != nil,
+                   recent.fetchedAt > (self.usage?.fetchedAt ?? .distantPast),
+                   (0...900).contains(Date().timeIntervalSince(recent.fetchedAt)) {
+                    self.usage = recent
+                }
                 self?.activity = summary; self?.taskError = nil; self?.updatePanel()
             }
         } catch {
@@ -98,10 +107,14 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     private func updatePanel() {
-        panel.update(usage: usage, selected: selectedWindow, activity: activity, usageError: usageError, taskError: taskError, stale: stale)
+        panel.route?.refresh()
+        panel.update(usage: usage, selected: selectedWindow, activity: activity, usageError: usageError != nil && usage != nil ? "实时额度暂不可用，显示上次记录。切换账号后请等待刷新。" : usageError, taskError: taskError, stale: stale)
         if let settingsNotice { panel.notice.stringValue = settingsNotice; panel.notice.textColor = .systemOrange }
         panel.refresh.isEnabled = server != nil
         statusItem?.button?.toolTip = "Codex Mac 状态栏 · \(selectedWindow?.label ?? "额度连接中")剩余 \(selectedWindow?.percentText ?? "未知")\n\(activity?.detail ?? "任务状态不可用")" + (stale ? "\n用量尚未更新，橙色点表示旧数据" : "")
+        if let route = panel.route, let button = statusItem?.button {
+            button.toolTip = (button.toolTip ?? "") + "\n" + route.summary
+        }
     }
 
     private func animate() {
@@ -128,9 +141,19 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func renderIndicator() {
         guard let button = statusItem?.button else { return }
         let text = selectedWindow?.percentText ?? "—"
-        button.title = " " + text + " "
-        button.image = WaterDrawing.image(remaining: displayedUsage ?? selectedWindow?.remaining, phase: phase, color: displayedColor, active: (activity?.activeCount ?? 0) > 0, stale: stale, done: activity?.mode == .completed)
-        button.setAccessibilityLabel("Codex，\(selectedWindow?.label ?? "额度未知")剩余 \(text)，\(activity?.label ?? "状态未知")" + (stale ? "，用量数据待更新" : ""))
+        let route = panel.route
+        button.title = ""
+        button.imagePosition = .imageOnly
+        button.image = WaterDrawing.image(remaining: displayedUsage ?? selectedWindow?.remaining,
+            phase: phase, color: displayedColor, active: (activity?.activeCount ?? 0) > 0,
+            stale: stale, done: activity?.mode == .completed, percentage: text,
+            route: route?.indicator, shield: route?.shieldColor ?? .systemRed, alert: route?.issue != nil)
+        button.setAccessibilityLabel("Codex 剩余 " + text + "，" + (activity?.label ?? "状态未知") + (stale ? "，用量数据待更新" : "") + " " + (route?.summary ?? ""))
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPopover()
+        return true
     }
 
     @objc private func togglePopover() {
@@ -139,7 +162,16 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func showPopover() {
         guard let button = statusItem?.button else { return }
         updatePanel()
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        if let window = button.window, NSScreen.screens.contains(where: { $0.frame.intersects(window.frame) }) {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        } else if let screen = NSScreen.main {
+            fallback?.orderOut(nil)
+            let anchor = NSWindow(contentRect: NSRect(x: screen.visibleFrame.maxX - 180, y: screen.visibleFrame.maxY - 2, width: 2, height: 2), styleMask: .borderless, backing: .buffered, defer: false)
+            anchor.isOpaque = false; anchor.backgroundColor = .clear; anchor.hasShadow = false
+            anchor.orderFrontRegardless()
+            if let view = anchor.contentView { popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minY) }
+            self.fallback = anchor
+        }
         NSApp.activate(ignoringOtherApps: true)
     }
     @objc private func selectWindow() {
@@ -180,6 +212,11 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     private func saveSnapshot(to path: String) {
         updatePanel()
+        if let button = statusItem.button, let icon = button.image, let tiff = icon.tiffRepresentation,
+           let bitmap = NSBitmapImageRep(data:tiff), let bytes = bitmap.representation(using:.png,properties:[:]) {
+            try? bytes.write(to: URL(fileURLWithPath:path + ".indicator.png"))
+            try? String(describing:button.window?.frame).write(toFile:path + ".frame",atomically:true,encoding:.utf8)
+        }
         guard let rep = panel.bitmapImageRepForCachingDisplay(in: panel.bounds) else { return }
         panel.cacheDisplay(in: panel.bounds, to: rep)
         if let data = rep.representation(using: .png, properties: [:]) { try? data.write(to: URL(fileURLWithPath: path)) }

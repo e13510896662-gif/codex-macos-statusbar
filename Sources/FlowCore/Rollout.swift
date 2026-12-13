@@ -8,6 +8,7 @@ public struct TaskState {
     public private(set) var completedAt: Date?
     public private(set) var turnID: String?
     public private(set) var activity = "正在执行"
+    public private(set) var localUsage: UsageSnapshot?
     private var pendingRequest: String?
     private static let fractional: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]; return f
@@ -23,6 +24,17 @@ public struct TaskState {
               let date = Self.fractional.date(from: rawTimestamp) ?? Self.standard.date(from: rawTimestamp) else { return }
         let envelope = obj["type"] as? String ?? ""
         let type = payload["type"] as? String ?? ""
+        if envelope == "event_msg", type == "token_count",
+           let limits = payload["rate_limits"] as? [String:Any], limits["limit_id"] as? String == "codex" {
+            var bucket = [String:Any]()
+            for key in ["primary", "secondary"] {
+                guard let window = limits[key] as? [String:Any] else { continue }
+                bucket[key] = ["usedPercent":window["used_percent"], "windowDurationMins":window["window_minutes"],
+                               "resetsAt":window["resets_at"]].compactMapValues { $0 }
+            }
+            if let data = try? JSONSerialization.data(withJSONObject:["rateLimits":bucket]),
+               let record = try? UsageSnapshot.parse(data, now:date) { localUsage = record }
+        }
         let turn = payload["turn_id"] as? String
 
         // Late records from an old turn must never change current work/waiting state.
