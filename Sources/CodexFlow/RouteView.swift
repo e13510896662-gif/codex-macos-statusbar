@@ -38,17 +38,22 @@ final class RouteView: NSView {
             addSubview(v)
         }
         add(icon, 0, 10, 18, 18)
-        add(textLabel("Claude 线路", size: 13, weight: .semibold), 23, 10, 114, 19)
+        add(textLabel("Claude 线路", size: 13, weight: .semibold), 23, 10, 84, 19)
         let logs = NSButton(title: "日志", target: self, action: #selector(showLog))
         check.target = self; check.action = #selector(recheck)
         let cleanup = NSButton(title: "清理", target: self, action: #selector(openCleanup))
         cleanup.toolTip = "在终端检查 Claude 缓存和日志，确认后才清理"
         let available = FileManager.default.fileExists(atPath: Self.folder.deletingLastPathComponent()
             .appendingPathComponent("ClaudeCleanup/scripts/claude_cleanup.py").path)
-        let actions = available ? [cleanup,logs,check] : [logs,check]
+        var actions = available ? [cleanup,logs,check] : [logs,check]
+        if FileManager.default.fileExists(atPath: Self.folder.appendingPathComponent("LineTest.command").path) {
+            let speed = NSButton(title:"测速", target:self, action:#selector(testLines))
+            speed.toolTip = "对比美国01–10 到住宅代理的连接，选择 Claude 专用中转"
+            actions.insert(speed, at: 0)
+        }
         for (i,b) in actions.enumerated() {
             b.bezelStyle = .rounded; b.controlSize = .small
-            add(b, 302 - CGFloat(actions.count-i)*56, 7, 50, 24)
+            add(b, 300 - CGFloat(actions.count-i)*48, 7, 44, 24)
         }
         add(status, 0, 34, 296, 18)
         add(detail, 0, 54, 296, 16)
@@ -145,6 +150,15 @@ final class RouteView: NSView {
             try Data().write(to: Self.folder.appendingPathComponent("refresh.request"), options: .atomic)
             last = Date(); refresh()
         } catch { status.stringValue = "无法提交复测请求" }
+    }
+    @objc private func testLines() {
+        let command = Self.folder.appendingPathComponent("LineTest.command")
+        guard let terminal = NSWorkspace.shared.urlForApplication(withBundleIdentifier:"com.apple.Terminal") else { return }
+        NSWorkspace.shared.open([command], withApplicationAt:terminal, configuration:.init()) { [weak self] _, error in
+            if error != nil {
+                DispatchQueue.main.async { self?.detail.stringValue = "无法打开测速工具" }
+            }
+        }
     }
     @objc private func openCleanup() {
         guard let url = Bundle.main.url(forResource: "ClaudeCleanup", withExtension: "command"),
